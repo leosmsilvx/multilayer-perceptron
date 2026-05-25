@@ -1,4 +1,5 @@
 import numpy as np
+import matplotlib.pyplot as plt
 
 
 def carregar_dados(caminho):
@@ -19,13 +20,13 @@ def derivada_sigmoid(y):
 
 
 def inicializar_pesos(entrada, oculta, saida):
-    np.random.seed(42)
+    W1 = np.random.uniform(-0.5, 0, size=(entrada, oculta))
+    b1 = np.full((1, oculta), -1.0)
 
-    W1 = np.random.randn(entrada, oculta)
-    b1 = np.random.randn(1, oculta)
+    W2 = np.random.uniform(-0.5, 0, size=(oculta, saida))
+    b2 = np.full((1, saida), -1.0)
 
-    W2 = np.random.randn(oculta, saida)
-    b2 = np.random.randn(1, saida)
+    print(W1, W2)
 
     return W1, b1, W2, b2
 
@@ -71,7 +72,7 @@ def backpropagation(X, y_real, y_pred, a1, W2, taxa_aprendizado, W1, b1, b2):
 
 
 def treinar_rede(X_train, y_train, entrada, oculta, saida, taxa_aprendizado, epocas):
-
+    mseAnterior = 9999;
     W1, b1, W2, b2 = inicializar_pesos(entrada, oculta, saida)
 
     for epoca in range(epocas):
@@ -79,15 +80,16 @@ def treinar_rede(X_train, y_train, entrada, oculta, saida, taxa_aprendizado, epo
 
         erro, mse = calcular_erro(y_train, y_pred)
 
-        if mse < min_erro:
+        print(f"Época {epoca} | MSE = {mse:.8f} | MSE Anterior = {mseAnterior:.8f} | Diferença = {abs(mseAnterior - mse):.8f}")
+        if abs(mseAnterior - mse) < min_erro:
             break
+        else: 
+            mseAnterior = mse
+
 
         W1, b1, W2, b2 = backpropagation(
             X_train, y_train, y_pred, a1, W2, taxa_aprendizado, W1, b1, b2
         )
-
-        if epoca % 500 == 0:
-            print(f"Época {epoca} | MSE = {mse:.6f}")
 
     return W1, b1, W2, b2
 
@@ -103,6 +105,24 @@ def validar_rede(X_val, y_val, W1, b1, W2, b2):
     for i in range(len(X_val)):
         print(f"Esperado: {y_val[i][0]:.4f} | Predito: {y_pred[i][0]:.4f}")
 
+    esperado = y_val.ravel()
+    predito = y_pred.ravel()
+    indices = np.arange(len(esperado))
+
+    plt.figure(figsize=(10, 7))
+
+    plt.plot(indices, esperado, marker="o", label="Esperado")
+    plt.plot(indices, predito, marker="s", label="Predito")
+    plt.title("Esperado vs. Predito")
+    plt.xlabel("Amostra")
+    plt.ylabel("Valor")
+    plt.legend()
+    plt.grid(True, alpha=0.3)
+
+    plt.tight_layout()
+    plt.savefig("grafico_validacao.png", dpi=300, bbox_inches="tight")
+    plt.show()
+
 
 X_train, y_train = carregar_dados("dados-treinamento.txt")
 X_val, y_val = carregar_dados("dados-validacao.txt")
@@ -110,10 +130,9 @@ X_val, y_val = carregar_dados("dados-validacao.txt")
 entrada = 3
 oculta = 10
 saida = 1
-
-min_erro = 0.000001
+min_erro = 10**(-6)
 taxa_aprendizado = 0.1
-epocas = 10000
+epocas = 15000
 
 W1, b1, W2, b2 = treinar_rede(
     X_train, y_train, entrada, oculta, saida, taxa_aprendizado, epocas
